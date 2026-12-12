@@ -30,7 +30,9 @@ jobs:
       run: |
         npm start &
         echo $! > server.pid
-        sleep 3
+    
+    - name: Wait for healthapp server
+      run: npx wait-on http://localhost:3000/hello --timeout 60000
     
     - name: Install test dependencies
       working-directory: ./healthapp-tests
