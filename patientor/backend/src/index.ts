@@ -2,8 +2,10 @@ import cors from 'cors';
 import express from 'express';
 import type { Request, Response } from 'express';
 
+import { z } from 'zod';
+
 import { diagnoses, patients } from './data.ts';
-import type { Entry, Gender, Patient } from './types.ts';
+import type { Entry, Patient } from './types.ts';
 
 const app = express();
 
@@ -12,10 +14,13 @@ app.use(express.json());
 
 const PORT = 3001;
 
-const GENDERS: Gender[] = ['male', 'female', 'other'];
-
-const isGender = (value: unknown): value is Gender =>
-  typeof value === 'string' && (GENDERS as string[]).includes(value);
+const NewPatientSchema = z.object({
+  name: z.string().trim().min(1),
+  dateOfBirth: z.string().trim().min(1),
+  ssn: z.string().trim().min(1),
+  gender: z.enum(['male', 'female', 'other']),
+  occupation: z.string().trim().min(1),
+});
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '';
@@ -47,20 +52,15 @@ app.get('/api/patients/:id', (req: Request, res: Response) => {
 });
 
 app.post('/api/patients', (req: Request, res: Response) => {
-  const body = (req.body ?? {}) as Record<string, unknown>;
-  const { name, dateOfBirth, ssn, gender, occupation } = body;
+  const parsed = NewPatientSchema.safeParse(req.body);
 
-  if (
-    !isNonEmptyString(name) ||
-    !isNonEmptyString(dateOfBirth) ||
-    !isNonEmptyString(ssn) ||
-    !isNonEmptyString(occupation) ||
-    !isGender(gender)
-  ) {
-    res.status(400).json({ error: 'invalid or missing patient data' });
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues });
 
     return;
   }
+
+  const { name, dateOfBirth, ssn, gender, occupation } = parsed.data;
 
   const patient: Patient = {
     id: String(patients.length + 1),
