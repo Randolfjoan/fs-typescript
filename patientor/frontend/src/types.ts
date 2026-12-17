@@ -10,15 +10,52 @@ export enum Gender {
   Other = "other"
 }
 
-export type EntryType = "HealthCheck" | "Hospital";
-
-export interface Entry {
+interface BaseEntry {
   id: string;
-  date: string;
   description: string;
+  date: string;
   specialist: string;
-  type: EntryType;
+  diagnosisCodes?: Array<Diagnosis["code"]>;
 }
+
+export const HealthCheckRating = {
+  Healthy: 0,
+  LowRisk: 1,
+  HighRisk: 2,
+  CriticalRisk: 3,
+} as const;
+
+export type HealthCheckRating =
+  (typeof HealthCheckRating)[keyof typeof HealthCheckRating];
+
+export interface HealthCheckEntry extends BaseEntry {
+  type: "HealthCheck";
+  healthCheckRating: HealthCheckRating;
+}
+
+export interface OccupationalHealthcareEntry extends BaseEntry {
+  type: "OccupationalHealthcare";
+  employerName: string;
+  sickLeave?: {
+    start: string;
+    end: string;
+  };
+}
+
+export interface HospitalEntry extends BaseEntry {
+  type: "Hospital";
+  discharge: {
+    date: string;
+    criteria: string;
+  };
+}
+
+export type Entry =
+  | HealthCheckEntry
+  | OccupationalHealthcareEntry
+  | HospitalEntry;
+
+export type EntryType = Entry["type"];
 
 export interface Patient {
   id: string;
@@ -32,4 +69,7 @@ export interface Patient {
 
 export type PatientFormValues = Omit<Patient, "id" | "entries">;
 
-export type EntryFormValues = Omit<Entry, "id">;
+export type EntryFormValues =
+  | Omit<HealthCheckEntry, "id">
+  | Omit<OccupationalHealthcareEntry, "id">
+  | Omit<HospitalEntry, "id">;

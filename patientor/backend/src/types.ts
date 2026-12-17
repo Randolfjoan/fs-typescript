@@ -6,13 +6,50 @@ export interface Diagnosis {
   latin?: string;
 }
 
-export interface Entry {
+interface BaseEntry {
   id: string;
-  date: string;
   description: string;
+  date: string;
   specialist: string;
-  type: 'HealthCheck' | 'Hospital';
+  diagnosisCodes?: Array<Diagnosis['code']>;
 }
+
+export const HealthCheckRating = {
+  Healthy: 0,
+  LowRisk: 1,
+  HighRisk: 2,
+  CriticalRisk: 3,
+} as const;
+
+export type HealthCheckRating =
+  (typeof HealthCheckRating)[keyof typeof HealthCheckRating];
+
+export interface HealthCheckEntry extends BaseEntry {
+  type: 'HealthCheck';
+  healthCheckRating: HealthCheckRating;
+}
+
+export interface OccupationalHealthcareEntry extends BaseEntry {
+  type: 'OccupationalHealthcare';
+  employerName: string;
+  sickLeave?: {
+    start: string;
+    end: string;
+  };
+}
+
+export interface HospitalEntry extends BaseEntry {
+  type: 'Hospital';
+  discharge: {
+    date: string;
+    criteria: string;
+  };
+}
+
+export type Entry =
+  | HealthCheckEntry
+  | OccupationalHealthcareEntry
+  | HospitalEntry;
 
 export interface Patient {
   id: string;
@@ -24,4 +61,6 @@ export interface Patient {
   entries: Entry[];
 }
 
-export type PatientWithoutSsn = Omit<Patient, 'ssn'>;
+export type NonSensitivePatient = Omit<Patient, 'ssn' | 'entries'>;
+
+export type NewPatient = Omit<Patient, 'id' | 'entries'>;

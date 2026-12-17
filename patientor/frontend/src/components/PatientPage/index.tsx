@@ -3,19 +3,15 @@ import {
   Box,
   Button,
   Divider,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   Typography
 } from '@mui/material';
 
-import { Entry, EntryFormValues, Patient } from "../../types";
+import { Diagnosis, Entry, EntryFormValues, Patient } from "../../types";
 
 import patientService from "../../services/patients";
+import diagnosesService from "../../services/diagnoses";
 import AddEntryModal from "../AddEntryModal";
+import EntryDetails from "../EntryDetails";
 
 interface Props {
   id: string;
@@ -24,6 +20,7 @@ interface Props {
 const PatientPage = ({ id }: Props) => {
   const [patient, setPatient] = useState<Patient | undefined>(undefined);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [diagnoses, setDiagnoses] = useState<Diagnosis[]>([]);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [error, setError] = useState<string>();
 
@@ -34,7 +31,13 @@ const PatientPage = ({ id }: Props) => {
       setEntries(found.entries ?? []);
     };
 
+    const fetchDiagnoses = async () => {
+      const all = await diagnosesService.getAll();
+      setDiagnoses(all);
+    };
+
     void fetchPatient();
+    void fetchDiagnoses();
   }, [id]);
 
   const closeModal = (): void => {
@@ -47,7 +50,7 @@ const PatientPage = ({ id }: Props) => {
       const entry = await patientService.addEntry(id, values);
       setEntries(entries.concat(entry));
       setModalOpen(false);
-    } catch (e: unknown) {
+    } catch {
       setError("Unrecognized error while adding the entry");
     }
   };
@@ -72,39 +75,34 @@ const PatientPage = ({ id }: Props) => {
         {patient.occupation}
       </Typography>
       <Typography align="center" variant="body1">
-        {patient.ssn}
+        ssn: {patient.ssn}
       </Typography>
+      {patient.dateOfBirth && (
+        <Typography align="center" variant="body1">
+          date of birth: {patient.dateOfBirth}
+        </Typography>
+      )}
 
       <Divider sx={{ marginY: 2 }} />
 
-      <Paper>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Date</TableCell>
-              <TableCell>Description</TableCell>
-              <TableCell>Specialist</TableCell>
-              <TableCell>Type</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {entries.map((entry: Entry) => (
-              <TableRow key={entry.id}>
-                <TableCell>{entry.date}</TableCell>
-                <TableCell>{entry.description}</TableCell>
-                <TableCell>{entry.specialist}</TableCell>
-                <TableCell>{entry.type}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Paper>
+      <Typography variant="h6">Entries</Typography>
+
+      {entries.length === 0 && (
+        <Typography variant="body2" sx={{ marginBottom: 2 }}>
+          No entries
+        </Typography>
+      )}
+
+      {entries.map((entry: Entry) => (
+        <EntryDetails key={entry.id} entry={entry} diagnoses={diagnoses} />
+      ))}
 
       <AddEntryModal
         modalOpen={modalOpen}
         onSubmit={submitNewEntry}
         error={error}
         onClose={closeModal}
+        diagnoses={diagnoses}
       />
 
       {!modalOpen && (
