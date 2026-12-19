@@ -21,10 +21,14 @@ const findById = (id: number): DiaryEntry | undefined => {
   return entry;
 };
 
-const addDiary = ( entry: NewDiaryEntry ): DiaryEntry => {  
-  const newDiaryEntry = {
-    id: Math.max(...diaries.map(d => d.id)) + 1,
-    ...entry  
+const addDiary = (entry: NewDiaryEntry): DiaryEntry => {
+  const nextId = diaries.length > 0 ? Math.max(...diaries.map(d => d.id)) + 1 : 1;
+  const newDiaryEntry: DiaryEntry = {
+    id: nextId,
+    date: entry.date,
+    weather: entry.weather,
+    visibility: entry.visibility,
+    ...(entry.comment ? { comment: entry.comment } : {}),
   };
 
   diaries.push(newDiaryEntry);

@@ -4,9 +4,13 @@ on:
   push:
     branches: [ main, master, xmain, xmaster ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
     - name: Checkout code
@@ -24,6 +28,10 @@ jobs:
     - name: Lint patientor backend
       working-directory: ./patientor/backend
       run: npm run lint
+
+    - name: Typecheck patientor backend
+      working-directory: ./patientor/backend
+      run: npm run tsc
 
     - name: Start patientor backend server
       working-directory: ./patientor/backend

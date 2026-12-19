@@ -49,11 +49,11 @@ const App = () => {
   const totalExercises = courseParts.reduce((sum, part) => sum + part.exerciseCount, 0);
 
   return (
-    <div>
+    <main className="app-shell">
       <Header name={courseName} />
       <Content parts={courseParts} />
       <Total total={totalExercises} />
-    </div>
+    </main>
   );
 };
 

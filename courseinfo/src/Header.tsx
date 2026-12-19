@@ -3,7 +3,11 @@ interface HeaderProps {
 }
 
 const Header = (props: HeaderProps) => {
-  return <h1>{props.name}</h1>;
+  return (
+    <header className="course-header">
+      <h1>{props.name}</h1>
+    </header>
+  );
 };
 
 export default Header;

@@ -38,6 +38,8 @@ const getErrorMessage = (error: unknown): string => {
 
 const App = () => {
   const [diaries, setDiaries] = useState<DiaryEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [date, setDate] = useState('');
   const [weather, setWeather] = useState<Weather>('sunny');
   const [visibility, setVisibility] = useState<Visibility>('great');
@@ -45,92 +47,162 @@ const App = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     diaryService
       .getAll()
-      .then((entries) => setDiaries(entries))
-      .catch((err: unknown) => setError(getErrorMessage(err)));
+      .then((entries) => {
+        if (!cancelled) {
+          setDiaries(entries);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const addDiary = (event: SyntheticEvent) => {
     event.preventDefault();
+    if (!date.trim()) {
+      setError('Date is required (YYYY-MM-DD).');
+      return;
+    }
+
+    const trimmedComment = comment.trim();
     const newEntry = {
       date,
       weather,
       visibility,
-      comment: comment.trim() ? comment : undefined,
+      ...(trimmedComment ? { comment: trimmedComment } : {}),
     };
+
+    setIsSubmitting(true);
+    setError(null);
     diaryService
       .create(newEntry)
       .then((added) => {
-        setDiaries(diaries.concat(added));
+        setDiaries((prev) => prev.concat(added));
         setDate('');
         setComment('');
-        setError(null);
       })
-      .catch((err: unknown) => setError(getErrorMessage(err)));
+      .catch((err: unknown) => setError(getErrorMessage(err)))
+      .finally(() => setIsSubmitting(false));
   };
 
   return (
-    <div>
-      <h2>Add new entry</h2>
-      {error && <p>Error: {error}</p>}
-      <form onSubmit={addDiary}>
-        <div>
-          <input
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-          />
-        </div>
-        <div>
-          visibility
-          {visibilityValues.map((v) => (
-            <label key={v}>
-              <input
-                type="radio"
-                name="visibility"
-                value={v}
-                checked={visibility === v}
-                onChange={() => setVisibility(v)}
-              />
-              {v}
-            </label>
-          ))}
-        </div>
-        <div>
-          weather
-          {weatherValues.map((w) => (
-            <label key={w}>
-              <input
-                type="radio"
-                name="weather"
-                value={w}
-                checked={weather === w}
-                onChange={() => setWeather(w)}
-              />
-              {w}
-            </label>
-          ))}
-        </div>
-        <div>
-          comment
-          <input
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-          />
-        </div>
-        <button type="submit">add</button>
-      </form>
-      <h2>Diary entries</h2>
-      {diaries.map((entry) => (
-        <div key={entry.id}>
-          <p>
-            {entry.date} visibility: {entry.visibility} weather: {entry.weather}
+    <main className="container">
+      <header className="page-header">
+        <h1>Ilari&apos;s flight diaries</h1>
+      </header>
+
+      <section className="card" aria-labelledby="add-entry-heading">
+        <h2 id="add-entry-heading">Add new entry</h2>
+        {error && (
+          <p className="alert-error" role="alert">
+            Error: {error}
           </p>
-          {entry.comment && <p>{entry.comment}</p>}
+        )}
+        <form className="diary-form" onSubmit={addDiary}>
+          <div className="form-field">
+            <label htmlFor="diary-date">Date</label>
+            <input
+              id="diary-date"
+              type="date"
+              required
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+          </div>
+
+          <fieldset>
+            <legend>Visibility</legend>
+            <div className="radio-group">
+              {visibilityValues.map((v) => (
+                <label className="radio-option" key={v}>
+                  <input
+                    type="radio"
+                    name="visibility"
+                    value={v}
+                    checked={visibility === v}
+                    onChange={() => setVisibility(v)}
+                  />
+                  {v}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Weather</legend>
+            <div className="radio-group">
+              {weatherValues.map((w) => (
+                <label className="radio-option" key={w}>
+                  <input
+                    type="radio"
+                    name="weather"
+                    value={w}
+                    checked={weather === w}
+                    onChange={() => setWeather(w)}
+                  />
+                  {w}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="form-field">
+            <label htmlFor="diary-comment">Comment</label>
+            <input
+              id="diary-comment"
+              type="text"
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              placeholder="Optional flight notes"
+            />
+          </div>
+
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Adding...' : 'add'}
+          </button>
+        </form>
+      </section>
+
+      <section aria-labelledby="entries-heading">
+        <h2 id="entries-heading">Diary entries</h2>
+        {isLoading && (
+          <p className="status-message" role="status">
+            Loading diary entries...
+          </p>
+        )}
+        {!isLoading && diaries.length === 0 && (
+          <p className="status-message" role="status">
+            No diary entries yet.
+          </p>
+        )}
+        <div className="entries-list">
+          {diaries.map((entry) => (
+            <article className="entry-card" key={entry.id}>
+              <h3 className="entry-date">{entry.date}</h3>
+              <p className="entry-meta">
+                visibility: {entry.visibility} | weather: {entry.weather}
+              </p>
+              {entry.comment && <p className="entry-meta">{entry.comment}</p>}
+            </article>
+          ))}
         </div>
-      ))}
-    </div>
+      </section>
+    </main>
   );
 };
 

@@ -1,6 +1,5 @@
 import { Rating } from '@mui/material';
 import { Favorite } from '@mui/icons-material';
-
 import { styled } from '@mui/material/styles';
 
 type BarProps = {
@@ -9,12 +8,12 @@ type BarProps = {
 };
 
 const StyledRating = styled(Rating)({
-  iconFilled: {
-    color: "#ff6d75",
+  '& .MuiRating-iconFilled': {
+    color: '#ff6d75',
   },
-  iconHover: {
-    color: "#ff3d47",
-  }
+  '& .MuiRating-iconHover': {
+    color: '#ff3d47',
+  },
 });
 
 const HEALTHBAR_TEXTS = [
@@ -31,6 +30,7 @@ const HealthRatingBar = ({ rating, showText }: BarProps) => {
         readOnly
         value={4 - rating}
         max={4}
+        getLabelText={(value) => `${value} of 4 hearts`}
         icon={<Favorite fontSize="inherit" />}
       />
 

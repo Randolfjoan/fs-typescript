@@ -16,7 +16,7 @@ const AddEntryModal = ({ modalOpen, onClose, onSubmit, error, diagnoses }: Props
     <DialogTitle>Add a new entry</DialogTitle>
     <Divider />
     <DialogContent>
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Alert severity="error" role="alert" sx={{ mb: 2 }}>{error}</Alert>}
       <AddEntryForm onSubmit={onSubmit} onCancel={onClose} diagnoses={diagnoses} />
     </DialogContent>
   </Dialog>

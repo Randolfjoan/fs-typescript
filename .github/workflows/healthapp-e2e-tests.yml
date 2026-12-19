@@ -4,9 +4,13 @@ on:
   push:
     branches: [ main, master, xmain, xmaster ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     
     steps:
     - name: Checkout code
@@ -24,6 +28,10 @@ jobs:
     - name: Lint healthapp
       working-directory: ./healthapp
       run: npm run lint
+
+    - name: Typecheck healthapp
+      working-directory: ./healthapp
+      run: npm run tsc
     
     - name: Start healthapp server
       working-directory: ./healthapp

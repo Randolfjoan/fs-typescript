@@ -1,4 +1,11 @@
+import path from 'node:path';
+import { parseNumbers } from './utils.ts';
+
 export const calculateBmi = (height: number, weight: number): string => {
+  if (!Number.isFinite(height) || !Number.isFinite(weight) || height <= 0 || weight <= 0) {
+    throw new RangeError('Height and weight must be positive finite numbers');
+  }
+
   const heightInMeters = height / 100;
   const bmi = weight / (heightInMeters * heightInMeters);
 
@@ -17,7 +24,7 @@ export const calculateBmi = (height: number, weight: number): string => {
   return 'Obese';
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const args = process.argv.slice(2);
 
   // Exercise 1: hard-coded parameters. Exercise 3: parameters from the command line.
@@ -30,15 +37,14 @@ if (process.argv[1] === import.meta.filename) {
       process.exit(1);
     }
 
-    const parsed = args.map(Number);
-
-    if (parsed.some((value) => isNaN(value))) {
-      console.error('Height and weight must be numbers');
+    try {
+      [height, weight] = parseNumbers(args);
+      console.log(calculateBmi(height, weight));
+    } catch (error: unknown) {
+      console.error(error instanceof Error ? error.message : 'Invalid arguments');
       process.exit(1);
     }
-
-    [height, weight] = parsed;
+  } else {
+    console.log(calculateBmi(height, weight));
   }
-
-  console.log(calculateBmi(height, weight));
 }

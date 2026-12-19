@@ -3,7 +3,7 @@ interface TotalProps {
 }
 
 const Total = (props: TotalProps) => {
-  return <p>Number of exercises {props.total}</p>;
+  return <p className="course-total">Number of exercises {props.total}</p>;
 };
 
 export default Total;

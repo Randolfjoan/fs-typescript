@@ -16,6 +16,7 @@ import {
   EntryType,
   HealthCheckRating,
 } from "../../types";
+import { assertNever } from "../../utils/assertNever";
 
 interface Props {
   onCancel: () => void;
@@ -40,10 +41,6 @@ const typeLabels: Record<EntryType, string> = {
   HealthCheck: "Health Check",
   OccupationalHealthcare: "Occupational Healthcare",
   Hospital: "Hospital",
-};
-
-const assertNever = (value: never): never => {
-  throw new Error(`Unhandled entry type: ${JSON.stringify(value)}`);
 };
 
 const AddEntryForm = ({ onCancel, onSubmit, diagnoses }: Props) => {

@@ -10,12 +10,7 @@ import {
   OccupationalHealthcareEntry,
   HospitalEntry,
 } from "../../types";
-
-const assertNever = (value: never): never => {
-  throw new Error(
-    `Unhandled discriminated union member: ${JSON.stringify(value)}`
-  );
-};
+import { assertNever } from "../../utils/assertNever";
 
 const healthRatingLabels: Record<number, string> = {
   0: "0 - Healthy",

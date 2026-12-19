@@ -1,30 +1,23 @@
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 
 import { calculateBmi } from './bmiCalculator.ts';
 import { calculateExercises } from './exerciseCalculator.ts';
 import { calculator, type Operation } from './calculator.ts';
+import { asFiniteNumber, isRecord } from './utils.ts';
 
 const app = express();
-
-app.use(express.json());
+app.disable('x-powered-by');
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+app.use(express.json({ limit: '10kb' }));
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ALT_PORT = 3003;
-
-const asNumber = (value: unknown): number | undefined => {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : undefined;
-  }
-
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value);
-
-    return Number.isFinite(parsed) ? parsed : undefined;
-  }
-
-  return undefined;
-};
 
 const isOperation = (value: unknown): value is Operation =>
   value === 'multiply' || value === 'add' || value === 'divide';
@@ -34,10 +27,10 @@ app.get('/hello', (_req: Request, res: Response) => {
 });
 
 app.get('/bmi', (req: Request, res: Response) => {
-  const height = asNumber(req.query.height);
-  const weight = asNumber(req.query.weight);
+  const height = asFiniteNumber(req.query.height);
+  const weight = asFiniteNumber(req.query.weight);
 
-  if (height === undefined || weight === undefined) {
+  if (height === undefined || weight === undefined || height <= 0 || weight <= 0) {
     res.status(400).json({ error: 'malformatted parameters' });
 
     return;
@@ -47,11 +40,15 @@ app.get('/bmi', (req: Request, res: Response) => {
 });
 
 app.post('/calculate', (req: Request, res: Response) => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-  const { value1, value2, op } = req.body;
+  if (!isRecord(req.body)) {
+    res.status(400).json({ error: 'malformatted parameters' });
 
-  const first = asNumber(value1);
-  const second = asNumber(value2);
+    return;
+  }
+
+  const first = asFiniteNumber(req.body.value1);
+  const second = asFiniteNumber(req.body.value2);
+  const op = req.body.op;
 
   if (first === undefined || second === undefined || !isOperation(op)) {
     res.status(400).json({ error: 'malformatted parameters' });
@@ -69,33 +66,56 @@ app.post('/calculate', (req: Request, res: Response) => {
 });
 
 app.post('/exercises', (req: Request, res: Response) => {
-  const body = req.body as {
-    daily_exercises?: unknown;
-    target?: unknown;
-  };
-
-  if (body.daily_exercises === undefined || body.target === undefined) {
+  if (
+    !isRecord(req.body) ||
+    req.body.daily_exercises === undefined ||
+    req.body.target === undefined
+  ) {
     res.status(400).json({ error: 'parameters missing' });
 
     return;
   }
 
-  const target = asNumber(body.target);
-  const dailyExercises = Array.isArray(body.daily_exercises)
-    ? body.daily_exercises.map((value) => asNumber(value))
-    : undefined;
+  const target = asFiniteNumber(req.body.target);
+  const rawDailyExercises = req.body.daily_exercises;
 
   if (
     target === undefined ||
-    dailyExercises === undefined ||
-    dailyExercises.includes(undefined)
+    target < 0 ||
+    !Array.isArray(rawDailyExercises) ||
+    rawDailyExercises.length === 0
   ) {
     res.status(400).json({ error: 'malformatted parameters' });
 
     return;
   }
 
-  res.json(calculateExercises(dailyExercises as number[], target));
+  const dailyExercises: number[] = [];
+  for (const item of rawDailyExercises) {
+    const parsed = asFiniteNumber(item);
+    if (parsed === undefined || parsed < 0) {
+      res.status(400).json({ error: 'malformatted parameters' });
+
+      return;
+    }
+    dailyExercises.push(parsed);
+  }
+
+  res.json(calculateExercises(dailyExercises, target));
+});
+
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({ error: 'unknown endpoint' });
+});
+
+app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (error instanceof SyntaxError && 'body' in error) {
+    res.status(400).json({ error: 'malformatted parameters' });
+
+    return;
+  }
+
+  next(error);
 });
 
 app.listen(PORT, () => {

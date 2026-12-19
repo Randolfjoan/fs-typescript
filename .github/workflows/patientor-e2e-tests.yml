@@ -4,9 +4,13 @@ on:
   push:
     branches: [ main, master, xmain, xmaster ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
     - name: Checkout code
@@ -23,11 +27,17 @@ jobs:
 
     - name: Start patientor backend
       working-directory: ./patientor/backend
-      run: npm start &
+      run: |
+        npm start &
+        echo $! > server.pid
 
     - name: Install patientor frontend dependencies
       working-directory: ./patientor/frontend
       run: npm install --legacy-peer-deps
+
+    - name: Lint patientor frontend
+      working-directory: ./patientor/frontend
+      run: npm run lint
 
     - name: Build patientor frontend
       working-directory: ./patientor/frontend
@@ -35,7 +45,9 @@ jobs:
 
     - name: Start patientor frontend preview
       working-directory: ./patientor/frontend
-      run: npx vite preview --port 5173 &
+      run: |
+        npx vite preview --port 5173 &
+        echo $! > preview.pid
 
     - name: Install e2e test dependencies
       working-directory: ./patientor-tests
@@ -59,3 +71,13 @@ jobs:
         name: playwright-report
         path: patientor-tests/playwright-report/
         retention-days: 30
+
+    - name: Stop servers
+      if: always()
+      run: |
+        if [ -f ./patientor/backend/server.pid ]; then
+          kill $(cat ./patientor/backend/server.pid) || true
+        fi
+        if [ -f ./patientor/frontend/preview.pid ]; then
+          kill $(cat ./patientor/frontend/preview.pid) || true
+        fi

@@ -1,3 +1,6 @@
+import path from 'node:path';
+import { parseNumbers } from './utils.ts';
+
 export interface Result {
   periodLength: number;
   trainingDays: number;
@@ -12,12 +15,20 @@ export const calculateExercises = (
   dailyExercises: number[],
   target: number
 ): Result => {
+  if (!Number.isFinite(target) || target < 0) {
+    throw new RangeError('Target must be a non-negative finite number');
+  }
+
+  if (dailyExercises.some((hours) => !Number.isFinite(hours) || hours < 0)) {
+    throw new RangeError('Daily exercise hours must be non-negative finite numbers');
+  }
+
   const periodLength = dailyExercises.length;
   const trainingDays = dailyExercises.filter((hours) => hours > 0).length;
   const total = dailyExercises.reduce((sum, hours) => sum + hours, 0);
   const average = periodLength === 0 ? 0 : total / periodLength;
   const success = average >= target;
-  const ratio = target > 0 ? average / target : 0;
+  const ratio = target > 0 ? average / target : 1;
 
   let rating = 1;
   let ratingDescription = 'bad';
@@ -41,7 +52,7 @@ export const calculateExercises = (
   };
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const args = process.argv.slice(2);
 
   // Exercise 2: hard-coded values. Exercise 3: values from the command line.
@@ -56,15 +67,14 @@ if (process.argv[1] === import.meta.filename) {
       process.exit(1);
     }
 
-    const numbers = args.map(Number);
-
-    if (numbers.some((value) => isNaN(value))) {
-      console.error('All arguments must be numbers');
+    try {
+      [target, ...dailyExercises] = parseNumbers(args);
+      console.log(calculateExercises(dailyExercises, target));
+    } catch (error: unknown) {
+      console.error(error instanceof Error ? error.message : 'Invalid arguments');
       process.exit(1);
     }
-
-    [target, ...dailyExercises] = numbers;
+  } else {
+    console.log(calculateExercises(dailyExercises, target));
   }
-
-  console.log(calculateExercises(dailyExercises, target));
 }

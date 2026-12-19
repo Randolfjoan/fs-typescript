@@ -11,41 +11,58 @@ const Part = (props: PartProps) => {
   switch (part.kind) {
     case "basic":
       return (
-        <div>
-          <p>
-            <b>{part.name} {part.exerciseCount}</b>
+        <article className="part-card">
+          <h2 className="part-title">
+            {part.name} {part.exerciseCount}
+          </h2>
+          <p className="part-meta">
+            <em>{part.description}</em>
           </p>
-          <p><i>{part.description}</i></p>
-        </div>
+        </article>
       );
     case "group":
       return (
-        <div>
-          <p>
-            <b>{part.name} {part.exerciseCount}</b>
-          </p>
-          <p>project exercises {part.groupProjectCount}</p>
-        </div>
+        <article className="part-card">
+          <h2 className="part-title">
+            {part.name} {part.exerciseCount}
+          </h2>
+          <p className="part-meta">project exercises {part.groupProjectCount}</p>
+        </article>
       );
     case "background":
       return (
-        <div>
-          <p>
-            <b>{part.name} {part.exerciseCount}</b>
+        <article className="part-card">
+          <h2 className="part-title">
+            {part.name} {part.exerciseCount}
+          </h2>
+          <p className="part-meta">
+            <em>{part.description}</em>
           </p>
-          <p><i>{part.description}</i></p>
-          <p>submit to {part.backgroundMaterial}</p>
-        </div>
+          <p className="part-meta">
+            submit to{' '}
+            <a
+              href={part.backgroundMaterial}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {part.backgroundMaterial}
+            </a>
+          </p>
+        </article>
       );
     case "special":
       return (
-        <div>
-          <p>
-            <b>{part.name} {part.exerciseCount}</b>
+        <article className="part-card">
+          <h2 className="part-title">
+            {part.name} {part.exerciseCount}
+          </h2>
+          <p className="part-meta">
+            <em>{part.description}</em>
           </p>
-          <p><i>{part.description}</i></p>
-          <p>required skills: {part.requirements.join(", ")}</p>
-        </div>
+          <p className="part-meta">
+            required skills: {part.requirements.join(", ")}
+          </p>
+        </article>
       );
     default:
       return assertNever(part);
